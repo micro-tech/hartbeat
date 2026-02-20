@@ -2,4 +2,5 @@
 name = "LLM Agent Hartbeat"
 md_path = "heartbeat.md"
 interval_secs = 30
+timezone = "EST"
 # callback = "some_a2a_url"  # Future A2A config
