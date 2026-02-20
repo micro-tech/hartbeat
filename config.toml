@@ -1,0 +1,5 @@
+[heartbeat]
+name = "LLM Agent Hartbeat"
+md_path = "heartbeat.md"
+interval_secs = 30
+# callback = "some_a2a_url"  # Future A2A config
