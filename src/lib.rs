@@ -97,7 +97,7 @@ impl Hartbeat {
         info!("🛑 Signaled stop for {}", self.name);
     }
 
-    fn emit_heartbeat(&self) -> Result<(), Box<dyn Error>> {
+    fn emit_hartbeat(&self) -> Result<(), Box<dyn Error>> {
         emit_inner(&self.name, &self.md_path, &self.callback)
     }
 }
@@ -124,7 +124,7 @@ mod tests {
     #[test]
     fn test_emit() {
         let hb = Hartbeat::new("test".to_string(), "heartbeat.md".to_string(), 1);
-        let result = hb.emit_heartbeat();
+        let result = hb.emit_hartbeat();
         assert!(result.is_ok());
     }
 }
