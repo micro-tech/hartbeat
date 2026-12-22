@@ -1,132 +1,54 @@
-# Hartbeat for LLM/Agents
+# Hartbeat
 
-A lightweight Rust crate providing **heartbeat functionality** for LLM/Agents. Emits periodic health signals on startup and at configurable intervals to monitor agent liveness, status, and metrics.
+A small Rust crate providing heartbeat functionality for LLM/AI agents.
+On start and then once per interval, it re-reads a Markdown status file
+and passes the content to a callback.
 
-## 🚀 Quick Start
+This document describes the API as it actually exists. For the full
+reference see the [README](../README.md) and
+[docs.rs/hartbeat](https://docs.rs/hartbeat).
 
-### Installation
+## Installation
+
 ```toml
 [dependencies]
-heartbeat-llm = "0.1.0"  # Replace with actual crate name/version
-tokio = { version = "1.0", features = ["full"] }
-serde_json = "1.0"
+hartbeat = "0.2"
 ```
 
-### Basic Usage
+## Usage
+
 ```rust
-use heartbeat_llm::{Hartbeat, HartbeatConfig};
-use std::time::Duration;
-use tokio;
+use hartbeat::Hartbeat;
 
-#[tokio::main]
-async fn main() {
-    // Your LLM/Agent initialization here
+fn main() {
+    let mut hb = Hartbeat::new(
+        "my-agent".to_string(),
+        "heartbeat.md".to_string(),
+        30,
+        "EST".to_string(),
+    );
 
-    let config = HartbeatConfig::builder()
-        .interval(Duration::from_secs(30))
-        .agent_id("my-llm-agent")
-        .build();
+    hb.set_beat_callback(|beat| {
+        println!("#{} at {} ({})", beat.tick, beat.local_time, beat.timezone);
+        println!("{}", beat.content);
+    });
 
-    let mut heartbeat = Hartbeat::new(config);
-    
-    // Emit startup heartbeat
-    heartbeat.emit_startup().await;
-    
-    // Run periodic heartbeats (non-blocking)
-    let handle = heartbeat.start_periodic();
-    
-    // Your main agent loop here...
-    tokio::time::sleep(Duration::from_secs(300)).await;
-    
-    // Stop and emit shutdown heartbeat
-    handle.abort();
-    heartbeat.emit_shutdown().await;
+    hb.start(); // initial beat + background thread
+    // ... application work ...
+    hb.stop();
 }
 ```
 
-## 📋 Features
-
-- **Startup Signal**: Automatic heartbeat on agent initialization
-- **Periodic Emission**: Runs at fixed intervals (e.g., 30s, 1m, 5m)
-- **Rich Payloads**: Include timestamp, uptime, memory usage, task count, errors, custom metrics
-- **Async & Non-Blocking**: Built with Tokio for high-performance agents
-- **Multiple Outputs**: Console, file, HTTP endpoint, Kafka, etc. (extensible)
-- **Graceful Shutdown**: Final heartbeat on exit
-- **Zero Dependencies** (minimal): Only `tokio` and `serde` required
-
-## 🔧 Configuration
+Or load from TOML (flat or nested under `[heartbeat]`):
 
 ```rust
-let config = HartbeatConfig::builder()
-    .interval(Duration::from_secs(30))      // Hartbeat every 30s
-    .agent_id("llm-agent-42")              // Unique ID
-    .include_metrics(true)                 // CPU/Mem usage
-    .output(HartbeatOutput::Console)      // Or File, Http, etc.
-    .payload_fn(|stats| {                  // Custom payload
-        json!({
-            "status": "healthy",
-            "custom": stats
-        })
-    })
-    .build();
+let hb = Hartbeat::from_config("config.toml").expect("config");
 ```
 
-### Default Payload Example
-```json
-{
-  "timestamp": "2024-04-10T12:34:56Z",
-  "agent_id": "llm-agent-42",
-  "status": "healthy",
-  "uptime_secs": 1234,
-  "memory_mb": 256,
-  "active_threads": 5,
-  "last_error": null,
-  "custom_metrics": {}
-}
-```
+## Notes
 
-## 🎛️ Outputs
-
-| Output | Description |
-|--------|-------------|
-| `Console` | Pretty-printed to stdout/stderr |
-| `File(path)` | Append to log file |
-| `Http(url)` | POST JSON to endpoint |
-| `Custom(fn)` | User-defined serializer/sender |
-
-## 🛠️ Advanced Usage
-
-### Custom Metrics Collector
-```rust
-use heartbeat_llm::MetricsCollector;
-
-let collector = MetricsCollector::default()
-    .with_memory()
-    .with_cpu()
-    .with_custom(|| user_metric());
-
-config.collector(collector);
-```
-
-### Error Handling
-Hartbeats are fire-and-forget. Failed emissions are logged but don't crash the agent.
-
-## 📊 Example Output
-
-```
-[2024-04-10 12:34:56] ❤️ HEARTBEAT (my-llm-agent)
-Status: healthy | Uptime: 2m 14s | Mem: 128MB | Tasks: 3
-```
-
-## 🤝 Contributing
-
-1. Fork & clone
-2. `cargo test`
-3. Submit PR
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) file.
-
----
-*Keep your LLM/Agents alive and observable! 💓*
+- One background thread; no async runtime, no network I/O.
+- Timezones are fixed offsets (`EST` is always UTC-5; use `EDT` in
+  daylight time). The original callback's timestamp is Unix seconds, UTC.
+- `stop()` is noticed promptly; `start()` after `stop()` restarts with
+  tick and uptime reset. Double `start()` is a no-op.

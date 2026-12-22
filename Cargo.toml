@@ -1,18 +1,17 @@
 [package]
 name = "hartbeat"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 authors = ["John McConnell <john.microtech@gmail.com>"]
 license = "MIT"
-description = "A robust, configuration-driven heartbeat system for LLM/AI agents and distributed systems with Markdown-based health reporting"
+description = "A small Markdown-file heartbeat for LLM/AI agents: re-reads a status file on an interval and passes it to a callback"
 readme = "README.md"
-homepage = "https://github.com/microtech/hartbeat"
-repository = "https://github.com/microtech/hartbeat"
+homepage = "https://github.com/micro-tech/hartbeat"
+repository = "https://github.com/micro-tech/hartbeat"
 keywords = ["heartbeat", "health-check", "monitoring", "llm", "ai-agent"]
-categories = ["network-programming", "asynchronous", "development-tools::debugging"]
+categories = ["development-tools::debugging", "date-and-time"]
 
 [dependencies]
-tokio = { version = "1.49", features = ["full"] }
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 toml = "0.8"
