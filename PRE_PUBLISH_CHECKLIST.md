@@ -73,7 +73,7 @@ Complete this checklist before running `cargo publish` to ensure a successful pu
 - [ ] **description** is present and descriptive (>= 3 chars)
 - [ ] **readme** = "README.md"
 - [ ] **homepage** URL is valid
-- [ ] **repository** URL is valid (https://github.com/microtech/hartbeat)
+- [ ] **repository** URL is valid (https://github.com/micro-tech/hartbeat)
 - [ ] **keywords** array has 5 or fewer items
 - [ ] **categories** are valid crates.io categories
 
@@ -133,7 +133,7 @@ Complete this checklist before running `cargo publish` to ensure a successful pu
 ### Repository Checks
 
 - [ ] **GitHub repository is public**
-  - Visit: https://github.com/microtech/hartbeat
+  - Visit: https://github.com/micro-tech/hartbeat
   - Verify it's accessible without login
 
 - [ ] **Repository has description**

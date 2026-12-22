@@ -80,8 +80,8 @@ This document summarizes all the deliverables created to prepare the `hartbeat` 
   - `license = "MIT"`
   - `description = "A robust, configuration-driven heartbeat system..."`
   - `readme = "README.md"`
-  - `homepage = "https://github.com/microtech/hartbeat"`
-  - `repository = "https://github.com/microtech/hartbeat"`
+  - `homepage = "https://github.com/micro-tech/hartbeat"`
+  - `repository = "https://github.com/micro-tech/hartbeat"`
   - `keywords = ["heartbeat", "health-check", "monitoring", "llm", "ai-agent"]`
   - `categories = ["network-programming", "asynchronous", "development-tools::debugging"]`
 - **Dependencies:** Version constraints relaxed for compatibility
@@ -195,7 +195,7 @@ cargo publish
 **Keywords:** heartbeat, health-check, monitoring, llm, ai-agent  
 **Categories:** network-programming, asynchronous, development-tools::debugging  
 **License:** MIT  
-**Repository:** https://github.com/microtech/hartbeat  
+**Repository:** https://github.com/micro-tech/hartbeat  
 
 ## 🎨 Documentation Badges
 
@@ -245,7 +245,7 @@ The README includes these badges:
 
 - **Edition:** Changed from 2024 to 2021 for stability
 - **TOML version:** Updated from 1.0.3 to 0.8 (correct crate name)
-- **Repository:** Assumed to be https://github.com/microtech/hartbeat
+- **Repository:** Assumed to be https://github.com/micro-tech/hartbeat
 - **First publication:** This is a new crate, name availability should be verified
 
 ## 🎉 Success Criteria

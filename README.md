@@ -4,33 +4,28 @@
 [![Documentation](https://docs.rs/hartbeat/badge.svg)](https://docs.rs/hartbeat)
 [![License](https://img.shields.io/crates/l/hartbeat.svg)](LICENSE)
 
-A robust, configuration-driven heartbeat system for Rust applications, designed specifically for LLM/AI agents and distributed systems that need reliable health monitoring.
+A small Markdown-file heartbeat for Rust LLM/AI agents. On start and then
+once per interval, hartbeat re-reads a Markdown status file and passes its
+content to your callback (and the `log` crate). That is the whole crate: one
+background thread, no async runtime, no network I/O.
 
-## 🌟 Features
+## Features
 
-- **📄 Markdown-Based Health Reports**: Emit and monitor system health via customizable Markdown files
-- **⏰ Configurable Intervals**: Set heartbeat intervals via TOML configuration
-- **🌍 Timezone Support**: Adjust timestamps to any timezone using `chrono`
-- **🔌 Callback Integration**: Hook into heartbeat emissions for A2A (Agent-to-Agent) communication
-- **🛡️ Graceful Shutdown**: Clean shutdown mechanism using atomic operations
-- **🚀 Async & Sync Support**: Works with both threaded and async runtimes
-- **📊 LLM/Agent Ready**: Designed for AI agents needing health monitoring and status reporting
-- **🔧 Zero Configuration Start**: Works out of the box with sensible defaults
+- **Markdown status file**: whatever you write in the file is emitted each beat
+- **Configurable interval** via code or a TOML config file
+- **Callback integration** for agent-to-agent or monitoring hooks
+- **Beat metadata** (0.2): tick count, uptime, and local time via `set_beat_callback`
+- **Graceful shutdown**: `stop()` is noticed promptly; `start()` after `stop()` restarts cleanly
 
-## 📦 Installation
-
-Add `hartbeat` to your `Cargo.toml`:
+## Installation
 
 ```toml
 [dependencies]
-hartbeat = "0.1"
-tokio = { version = "1", features = ["full"] }
+hartbeat = "0.2"
 log = "0.4"
 ```
 
-## 🚀 Quick Start
-
-### Basic Usage
+## Quick start
 
 ```rust
 use hartbeat::Hartbeat;
@@ -38,25 +33,23 @@ use std::thread;
 use std::time::Duration;
 
 fn main() {
-    // Initialize logger
     env_logger::init();
 
-    // Create hartbeat from config file
     let mut hb = Hartbeat::from_config("config.toml")
         .expect("Failed to load config");
 
-    // Start emitting heartbeats
+    hb.set_callback(|content, timestamp, timezone| {
+        println!("heartbeat at {timestamp} ({timezone})");
+        println!("{content}");
+    });
+
     hb.start();
-
-    // Your application logic here
     thread::sleep(Duration::from_secs(60));
-
-    // Graceful shutdown
     hb.stop();
 }
 ```
 
-### Configuration File (`config.toml`)
+`config.toml` — flat or nested under `[heartbeat]`, both load:
 
 ```toml
 [heartbeat]
@@ -66,265 +59,79 @@ interval_secs = 30
 timezone = "UTC"
 ```
 
-### With Callback for Agent-to-Agent Communication
+Or construct it in code:
 
 ```rust
-use hartbeat::Hartbeat;
-use std::sync::Arc;
+let mut hb = Hartbeat::new(
+    "Agent-1".to_string(),
+    "status.md".to_string(),
+    10,
+    "EST".to_string(),
+);
+hb.start();
+```
 
-fn main() {
-    let mut hb = Hartbeat::new(
-        "Agent-1".to_string(),
-        "status.md".to_string(),
-        10,
-        "EST".to_string()
+## Beat callback
+
+The original callback receives `(content, timestamp, timezone)` where
+`timestamp` is a Unix timestamp in UTC seconds (a Unix timestamp does not
+change with timezone). For tick count, uptime, and the local time formatted
+in the configured timezone, use the additive beat callback — both fire when
+both are set, and either may be set before or after `start()`:
+
+```rust
+hb.set_beat_callback(|beat| {
+    println!(
+        "#{} at {} ({}) uptime {:?}",
+        beat.tick, beat.local_time, beat.timezone, beat.uptime
     );
-
-    // Set callback for A2A integration
-    hb.set_callback(|content, timestamp, timezone| {
-        println!("📨 Heartbeat received at {} ({})", timestamp, timezone);
-        println!("Content: {}", content);
-        
-        // Send to other agents, log to system, etc.
-    });
-
-    hb.start();
-
-    // Keep running...
-    std::thread::sleep(std::time::Duration::from_secs(30));
-    hb.stop();
-}
-```
-
-## 📖 Use Cases
-
-### LLM/AI Agent Monitoring
-
-Perfect for monitoring the health of AI agents in production:
-
-```rust
-// Monitor your LLM agent's status
-let mut agent_heartbeat = Hartbeat::new(
-    "GPT-Agent-Alpha".to_string(),
-    "agent_status.md".to_string(),
-    15,
-    "UTC".to_string()
-);
-
-agent_heartbeat.set_callback(|content, ts, tz| {
-    // Report to monitoring dashboard
-    send_to_monitoring_service(content, ts);
 });
-
-agent_heartbeat.start();
 ```
 
-### Distributed System Health Checks
+`hartbeat::is_heartbeat_missed(last_beat_unix, interval_secs, now_unix)`
+reports whether more than three intervals have passed since the last beat —
+handy for a watchdog watching someone else's heartbeat.
 
-Monitor microservices and distributed components:
-
-```rust
-// Each service reports its heartbeat
-let service_hb = Hartbeat::from_config("service_config.toml")?;
-service_hb.start();
-
-// Health status automatically emitted at configured intervals
-```
-
-### Network Resilience
-
-Built with Starlink and unreliable networks in mind - includes automatic retry logic and timeout handling:
-
-```rust
-// Hartbeat continues even with network drops
-// Automatically retries failed emissions
-let resilient_hb = Hartbeat::new(
-    "Remote-Agent".to_string(),
-    "heartbeat.md".to_string(),
-    30,
-    "PST".to_string()
-);
-```
-
-## 🔧 API Overview
-
-### `Hartbeat::new()`
-
-Create a new hartbeat instance:
-
-```rust
-pub fn new(
-    name: String,
-    md_path: String,
-    interval_secs: u64,
-    timezone: String
-) -> Self
-```
-
-### `Hartbeat::from_config()`
-
-Load configuration from TOML file:
-
-```rust
-pub fn from_config(config_path: &str) -> Result<Self, Box<dyn Error>>
-```
-
-### `set_callback()`
-
-Register a callback for heartbeat emissions:
-
-```rust
-pub fn set_callback(&mut self, cb: impl Fn(&str, u64, &str) + Send + Sync + 'static)
-```
-
-Callback receives:
-- `&str` - Markdown content from the heartbeat file
-- `u64` - Unix timestamp (adjusted for timezone)
-- `&str` - Timezone string
-
-### `start()`
-
-Begin emitting heartbeats:
-
-```rust
-pub fn start(&self)
-```
-
-### `stop()`
-
-Gracefully stop the heartbeat thread:
-
-```rust
-pub fn stop(&self)
-```
-
-## 🛠️ Configuration Options
+## Configuration
 
 | Field | Type | Description | Default |
 |-------|------|-------------|---------|
 | `name` | String | Identifier for this heartbeat instance | Required |
-| `md_path` | String | Path to markdown file to read/emit | Required |
-| `interval_secs` | u64 | Seconds between heartbeat emissions | Required |
-| `timezone` | String | Timezone for timestamp adjustment (e.g., "UTC", "EST") | "UTC" |
-| `callback` | String (optional) | Future: URL or identifier for A2A callback | None |
+| `md_path` | String | Path to Markdown file to read/emit | Required |
+| `interval_secs` | u64 | Seconds between beats (clamped to at least 1) | Required |
+| `timezone` | String | Timezone for the formatted local time | `"UTC"` |
+| `callback` | String (optional) | Reserved, not interpreted | None |
 
-## 📊 Markdown File Format
+## Timezones
 
-Your heartbeat markdown file can contain any status information:
+Timezones are fixed offsets. Common abbreviations (`UTC`, `EST`, `EDT`,
+`CST`, `CDT`, `MST`, `MDT`, `PST`, `PDT`, `AKST`, `AKDT`, `HST`, `BST`,
+`CET`, `CEST`) and explicit offsets (`+05:00`, `-08:00`) are accepted.
+There is no daylight-saving switching: `EST` is always UTC-5, so use `EDT`
+(UTC-4) during daylight time if that is what you mean. Unrecognized strings
+fall back to UTC with a warning.
 
-```markdown
-# Agent Status Report
+## Lifecycle
 
-- **Status**: Operational
-- **Last Task**: Document processing
-- **Memory Usage**: 45%
-- **Active Connections**: 3
+- `start()` emits one beat immediately, then beats per interval on a
+  background thread. Calling it while already running is a no-op.
+- `stop()` signals the thread, which notices within ~50ms regardless of
+  the interval.
+- `start()` after `stop()` begins a fresh run with tick and uptime reset.
+- If the Markdown file cannot be read, that beat is logged as a warning
+  and the next interval tries again.
 
-## Current Tasks
-- Processing batch job #1234
-- Monitoring system health
-- Awaiting next instruction
-```
-
-The entire content is read and emitted with each heartbeat.
-
-## 🌐 Timezone Support
-
-Hartbeat uses `chrono` for timezone handling:
-
-```rust
-// Use standard timezone offsets
-Hartbeat::new("Agent".into(), "status.md".into(), 30, "+05:00".into());
-
-// Or common abbreviations
-Hartbeat::new("Agent".into(), "status.md".into(), 30, "UTC".into());
-```
-
-## 🔍 Logging
-
-Hartbeat uses the `log` crate for structured logging. Initialize your preferred logger:
-
-```rust
-// Using env_logger
-env_logger::init();
-
-// Using simple_logger
-simple_logger::init().unwrap();
-
-// Using tracing
-tracing_subscriber::fmt::init();
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! This project follows Rust 2024 best practices.
-
-### Development Setup
-
-```bash
-git clone https://github.com/microtech/hartbeat
-cd hartbeat
-cargo build
-cargo test
-cargo clippy
-```
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👤 Author
-
-**John McConnell**
-- Email: john.microtech@gmail.com
-- GitHub: [@microtech](https://github.com/microtech)
-
-## ☕ Support
-
-If you find this project helpful, consider buying me a coffee!
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-yellow.svg)](https://buymeacoffee.com/micro.tech)
-
-## 🏷️ Keywords
-
-- heartbeat
-- health-check
-- monitoring
-- llm
-- ai-agent
-- agent-to-agent
-- distributed-systems
-- async
-- tokio
-- rust-2024
-
-## 📚 Examples
-
-Check out the `examples/` directory for more usage examples:
+## Examples
 
 ```bash
 cargo run --example demo
+cargo run --example simulation
 ```
 
-## 🔮 Roadmap
+## License
 
-- [ ] Built-in HTTP/REST callback support
-- [ ] WebSocket streaming for real-time monitoring
-- [ ] Prometheus metrics integration
-- [ ] Custom serialization formats (JSON, YAML)
-- [ ] Health check aggregation for multiple instances
-- [ ] Dashboard UI for visualization
+MIT — see [LICENSE](LICENSE).
 
-## 🐛 Known Issues
+## Author
 
-- Timezone parsing is basic - uses `chrono::FixedOffset`
-- Callback URL configuration not yet implemented
-- Limited error recovery for missing markdown files
-
-## 🙏 Acknowledgments
-
-Built for the AI agent and LLM community, designed to work reliably even on unreliable networks (like Starlink).
-
----
-
-**Note**: This project is in active development. API may change before 1.0 release.
+**John McConnell** — [@micro-tech](https://github.com/micro-tech)

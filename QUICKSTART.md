@@ -8,7 +8,7 @@ Add Hartbeat to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-hartbeat = "0.1"
+hartbeat = "0.2"
 log = "0.4"
 env_logger = "0.11"
 ```
@@ -147,8 +147,8 @@ fn main() {
 // UTC
 Hartbeat::new(..., "UTC".to_string());
 
-// US Eastern
-Hartbeat::new(..., "+05:00".to_string());
+// US Eastern (fixed offset)
+Hartbeat::new(..., "-05:00".to_string());
 
 // Custom offset
 Hartbeat::new(..., "-08:00".to_string());
@@ -237,11 +237,10 @@ RUST_LOG=hartbeat=info cargo run
 
 ### Invalid timezone error
 
-Use valid timezone offsets:
-- ✅ `"UTC"`
+Abbreviations and offsets both work (fixed offsets, no DST switching):
+- ✅ `"UTC"`, `"EST"`, `"EDT"`, `"PST"`
 - ✅ `"+05:00"`
 - ✅ `"-08:00"`
-- ❌ `"PST"` (not supported)
 
 ## Configuration Tips
 
@@ -270,8 +269,8 @@ interval_secs = 1  # Very fast for debugging
 ## Need Help?
 
 - 📖 [Full Documentation](https://docs.rs/hartbeat)
-- 🐛 [Report Issues](https://github.com/microtech/hartbeat/issues)
-- 💬 [Discussions](https://github.com/microtech/hartbeat/discussions)
+- 🐛 [Report Issues](https://github.com/micro-tech/hartbeat/issues)
+- 💬 [Discussions](https://github.com/micro-tech/hartbeat/discussions)
 
 ---
 

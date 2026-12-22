@@ -41,7 +41,7 @@ fn main() {
         println!("  Timestamp: {} ({})", timestamp, timezone);
         println!(
             "  Content preview: {}",
-            &content.lines().next().unwrap_or("")
+            content.lines().next().unwrap_or("")
         );
         println!("  Content length: {} bytes", content.len());
     });
